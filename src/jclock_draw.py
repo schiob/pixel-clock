@@ -3,13 +3,13 @@
 # la vista `v` (ClockView) para usar sus bitmaps, su paleta y v.color().
 import math
 
-from clock_const import (
+from jclock_const import (
     W, H, USE_24H, TWO_PI, WATER0, N_WATER, SNOW, SLOPE_L, SLOPE_R, HILLS,
     VERMILION, REFL_A, REFL_B, STAR0, N_STAR, STARS, COLON, COLON_SH,
     LANTERN_CORE, LANTERN_RIM, PILL_BG, PILL_BORDER, PILL_TEXT, DROP_A, DROP_B,
     STATUS, TEXT_SHADOW, rgb, iround,
 )
-from clock_fonts import text5x7, text3x5
+from jclock_fonts import text5x7, text3x5
 
 
 def put(bmp, x, y, idx):

@@ -11,6 +11,21 @@ Reloj/pantalla para Adafruit Matrix Portal M4 con CircuitPython, MQTT y actualiz
 | `ota.py`, `mqtt_manager.py` | Usados por el cargador | No (USB) |
 | `settings.toml` | Config de CircuitPython (pystack más grande) | No (USB) |
 | `app.py`, `view_*.py`, fuentes, imágenes | La aplicación | **Sí** |
+| `src/*.py` → `*.mpy` | Módulos grandes (reloj `jclock_*`), compilados con `tools/build_mpy.sh` | **Sí** (el `.mpy`) |
+
+## Módulos compilados (.mpy)
+
+La placa se queda sin RAM al compilar archivos `.py` grandes, así que esos van en
+`src/` y se compilan a `.mpy` con el `mpy-cross` de CircuitPython 9.2.1
+(`~/bin/mpy-cross`). Después de editar algo en `src/`:
+
+```sh
+tools/build_mpy.sh && git add *.mpy
+```
+
+Los `.mpy` van en git (el servidor OTA no tiene `mpy-cross`). La placa importa un
+`.py` antes que un `.mpy` del mismo nombre y el OTA no borra archivos, así que un
+módulo compilado nunca debe llamarse igual que un `.py` que ya estuvo en la placa.
 
 ## Instalación inicial (una vez, por USB)
 

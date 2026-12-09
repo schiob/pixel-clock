@@ -9,32 +9,32 @@
    "size": 46634
   },
   "app.py": {
-   "v": "5ed55724a92b",
-   "size": 2533
+   "v": "6baec447c553",
+   "size": 2534
   },
   "base_view.py": {
    "v": "fae21fedf1d6",
    "size": 962
   },
-  "clock_const.py": {
-   "v": "72d1723f64f3",
-   "size": 3386
+  "jclock_const.mpy": {
+   "v": "9023ff3ee9bd",
+   "size": 2186
   },
-  "clock_draw.py": {
-   "v": "3f384d9d986d",
-   "size": 7332
+  "jclock_draw.mpy": {
+   "v": "f7cb25fb2aea",
+   "size": 3889
   },
-  "clock_fonts.py": {
-   "v": "64d164371aad",
-   "size": 2785
+  "jclock_fonts.mpy": {
+   "v": "23d2720ca376",
+   "size": 2121
+  },
+  "jclock_view.mpy": {
+   "v": "f26aa2c833ed",
+   "size": 4397
   },
   "menu.bmp": {
    "v": "9d870354bda5",
    "size": 474
-  },
-  "view_clock.py": {
-   "v": "4c9ec3c86950",
-   "size": 11415
   },
   "view_manager.py": {
    "v": "a5d8d43120f0",

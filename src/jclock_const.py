@@ -1,4 +1,4 @@
-# Constantes y utilidades de la vista de reloj (view_clock.py).
+# Constantes y utilidades de la vista de reloj (jclock_view.py).
 # La vista está partida en varios módulos porque la placa no tiene RAM
 # para compilar un solo archivo grande.
 import math

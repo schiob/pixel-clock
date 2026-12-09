@@ -15,8 +15,8 @@
 # Para que corra fluido en el M4, casi todo se anima cambiando colores de la
 # paleta (cielo, olas, estrellas, farol, dos puntos) en vez de redibujar
 # píxeles. Cada capa es un Bitmap con la misma paleta; el índice 0 es
-# transparente. El dibujo está en clock_draw.py y las constantes en
-# clock_const.py: en un solo archivo la placa se quedaba sin RAM al compilar.
+# transparente. El dibujo está en jclock_draw.py y las constantes en
+# jclock_const.py: en un solo archivo la placa se quedaba sin RAM al compilar.
 import json
 import math
 import time
@@ -24,8 +24,8 @@ import time
 import displayio
 
 from base_view import BaseView
-import clock_draw
-from clock_const import (
+import jclock_draw
+from jclock_const import (
     W, H, TOPIC_WEATHER, TOPIC_PRESENCE, TOPIC_SCENE, SCENES, TWO_PI, TICK_NS,
     P_SIZE, SKY0, WATER0, N_WATER, SNOW, SLOPE_L, SLOPE_R, HILLS, VERMILION,
     REFL_A, REFL_B, STAR0, N_STAR, COLON, COLON_SH, LANTERN_CORE, DROP_A,
@@ -163,7 +163,7 @@ class ClockView(BaseView):
         if self._sky_dirty or self._scene_dirty:
             self._update_sky()
         if self._hud_dirty:
-            clock_draw.hud(self, now)
+            jclock_draw.hud(self, now)
             self._fx_pixels = []
             self._colon_on = None
             self._hud_dirty = False
@@ -190,7 +190,7 @@ class ClockView(BaseView):
         if key != self._cel_key or self._scene_dirty:
             self._cel_key = key
             self._scene_dirty = False
-            self._stars_on = clock_draw.landscape(self, night, sun_y, red_sun, weather)
+            self._stars_on = jclock_draw.landscape(self, night, sun_y, red_sun, weather)
 
         # Colores del paisaje según día/noche
         n = night

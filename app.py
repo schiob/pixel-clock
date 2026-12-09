@@ -11,7 +11,7 @@ import time
 # La vista de reloj se importa primero y con la RAM recién liberada: la placa
 # compila cada módulo .py al importarlo y se puede quedar sin memoria.
 gc.collect()
-from view_clock import ClockView
+from jclock_view import ClockView
 gc.collect()
 
 import displayio
