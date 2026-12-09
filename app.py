@@ -1,0 +1,73 @@
+"""
+La aplicación: vistas, fuentes, topics y bucle principal.
+Este archivo (y todo lo que importa) se actualiza por OTA.
+
+code.py llama run(ctx) con el hardware ya inicializado:
+    ctx["display"], ctx["matrixportal"], ctx["mqtt"], ctx["requests"], ctx["esp"]
+"""
+import time
+
+import displayio
+from adafruit_bitmap_font import bitmap_font
+
+from view_manager import ViewManager
+from view_clock import ClockView
+from view_youtube import YoutubeView
+
+COLOR_BLACK = 0x000000
+COLOR_BLUE_GREEN = 0x0085FF
+COLOR_AMBER = 0xCC4000
+COLOR_GREENISH = 0x85FF00
+
+FONT_PATH = "/RetroGaming-11.bdf"
+NTP_REFRESH = 900       # segundos entre sincronizaciones de hora
+NTP_RETRY = 60          # segundos para reintentar si falló
+LOOP_SLEEP = 0.2
+
+
+def run(ctx):
+    display = ctx["display"]
+    matrixportal = ctx["matrixportal"]
+    mqtt_manager = ctx["mqtt"]
+
+    palette = displayio.Palette(4)
+    palette[0] = COLOR_BLACK       # Fondo negro
+    palette[1] = COLOR_BLUE_GREEN  # Azul-verde
+    palette[2] = COLOR_AMBER       # Ámbar
+    palette[3] = COLOR_GREENISH    # Verdoso
+
+    font = bitmap_font.load_font(FONT_PATH)
+    font.load_glyphs(
+        b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()-_=+[]{}|;:",.<>/?`~ '
+    )
+
+    display.root_group = displayio.Group()
+
+    mqtt_manager.subscribe("matrix/view")
+
+    # ---- Vistas ----
+    clock_view = ClockView(palette, font, display)
+    homeassistant_view = YoutubeView(
+        palette, font, display, mqtt_manager, "matrix/youtube")
+
+    manager = ViewManager(display)
+    manager.add_view(clock_view)
+    manager.add_view(homeassistant_view)
+    mqtt_manager.set_view_manager(manager)
+    manager.set_view(0)
+
+    # ---- Bucle principal ----
+    next_ntp = 0
+    while True:
+        if time.monotonic() >= next_ntp:
+            try:
+                print("Obtaining time from Adafruit IO server...")
+                matrixportal.get_local_time()
+                next_ntp = time.monotonic() + NTP_REFRESH
+            except RuntimeError as e:
+                print("Unable to obtain time, retrying -", e)
+                next_ntp = time.monotonic() + NTP_RETRY
+
+        manager.update()
+        mqtt_manager.loop()
+        time.sleep(LOOP_SLEEP)

@@ -1,5 +1,9 @@
 import json
+import time
+
 import adafruit_minimqtt.adafruit_minimqtt as MQTT
+
+RECONNECT_INTERVAL = 5  # segundos entre intentos de reconexión
 
 
 class MqttManager:
@@ -12,28 +16,27 @@ class MqttManager:
         self.port = port
         self.keep_alive = keep_alive
 
-        # Este dict almacenará el último payload de cada topic
-        # clave: topic, valor: lo que se haya recibido
+        # Último payload de cada topic. clave: topic, valor: dict (JSON) o str
         self.topic_data = {}
 
-        # Creamos el cliente MQTT de Adafruit MiniMQTT
+        # Funciones a llamar cuando llega un mensaje: topic -> fn(topic, payload)
+        self.handlers = {}
+
         self.mqtt_client = MQTT.MQTT(
             broker=self.broker,
             port=self.port,
             socket_pool=pool,
             keep_alive=self.keep_alive
         )
-
-        # Callback cuando llega un mensaje
         self.mqtt_client.on_message = self._message_callback
 
-        # Podemos almacenar una referencia al ViewManager opcionalmente
         self.view_manager = None
+        self._last_reconnect = 0
 
     def set_view_manager(self, view_manager):
         """
         Para que el MqttManager pueda cambiar la vista activa si
-        recibe un mensaje con un "comando" de cambio de vista.
+        recibe un mensaje en "matrix/view".
         """
         self.view_manager = view_manager
 
@@ -47,44 +50,51 @@ class MqttManager:
         print("Suscribiendo a topic:", topic)
         self.mqtt_client.subscribe(topic)
 
+    def add_handler(self, topic, handler):
+        """Suscribe a `topic` y llama handler(topic, payload) con cada mensaje."""
+        self.handlers[topic] = handler
+        self.subscribe(topic)
+
+    def publish(self, topic, message, retain=False):
+        try:
+            self.mqtt_client.publish(topic, message, retain=retain)
+        except (OSError, MQTT.MMQTTException) as e:
+            print("No se pudo publicar en", topic, e)
+
     def loop(self):
-        """Se llama periódicamente en el bucle principal."""
-        self.mqtt_client.loop()
+        """Se llama periódicamente en el bucle principal. Reconecta si se cayó."""
+        try:
+            self.mqtt_client.loop()
+        except (OSError, MQTT.MMQTTException) as e:
+            now = time.monotonic()
+            if now - self._last_reconnect < RECONNECT_INTERVAL:
+                return
+            self._last_reconnect = now
+            print("MQTT desconectado, reconectando:", e)
+            try:
+                self.mqtt_client.reconnect()  # vuelve a suscribir los topics
+            except (OSError, MQTT.MMQTTException) as e2:
+                print("Reconexión fallida:", e2)
 
     def _message_callback(self, client, topic, payload):
-        """
-        Maneja los mensajes recibidos de MQTT.
-        - Almacena el payload en self.topic_data[topic].
-        - Si es un topic especial para cambiar vistas, lo procesa.
-        """
         print("Mensaje MQTT recibido ->", topic, payload)
 
-        # Convertimos a string o dict (si viene en JSON)
-        # Ajusta según tu formato de datos
-        data_str = payload
         try:
-            data_json = json.loads(payload)  # si es JSON
+            data_json = json.loads(payload)
         except ValueError:
             data_json = None
+        self.topic_data[topic] = data_json if data_json else payload
 
-        # Guardamos
-        self.topic_data[topic] = data_json if data_json else data_str
+        handler = self.handlers.get(topic)
+        if handler:
+            handler(topic, payload)
 
-        # (Opcional) Si hay un topic especial para cambiar vistas, por ejemplo:
-        #    "homeassistant/view" con payload = "0" o "clock" o "weather"
         if topic == "matrix/view" and self.view_manager:
-            # Ejemplo 1: si en el payload viene un índice de vista
             try:
-                new_view_index = int(data_str)
-                self.view_manager.set_view(new_view_index)
-            except ValueError:
-                print("No se pudo convertir payload a int para cambiar de vista.")
-            # Ejemplo 2: si en el payload viene un nombre de vista y mapeas texto->índice
-            #   ...
-            #   self.view_manager.set_view( some_index )
+                self.view_manager.set_view(int(payload))
+            except (ValueError, IndexError):
+                print("Vista inválida:", payload)
 
     def get_data(self, topic):
-        """
-        Devuelve el último payload almacenado para 'topic'.
-        """
+        """Devuelve el último payload almacenado para 'topic'."""
         return self.topic_data.get(topic, None)
