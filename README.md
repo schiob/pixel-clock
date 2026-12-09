@@ -31,17 +31,12 @@ copos con nieve, nada con nublado o niebla. El reloj está en 24 h (`USE_24H` en
 
 `code.py` usa `bit_depth=5`: con el valor por defecto (2) el cielo sale negro o a franjas.
 
-### Stream Deck (Companion, conexión `homeassistant-server`)
+### Stream Deck
 
-Los íconos están en `streamdeck/` (`python3 streamdeck/make_icons.py` los regenera) y
-se suben a mano a la Image Library de Companion (la REST API de la 5.1.2 aún no tiene
-image library).
-
-- **Tecla de estado:** acción `Execute script` → `script.matrix_siguiente_estado`
-  (Open → Focus → Away → DND → Apagado → Open). Imagen base `matrix_estado_open` y un
-  feedback `Change from input select state` por opción, con override de la imagen.
-- **Tecla de escena:** acción `Input Select: Next` → `input_select.matrix_escena`.
-  Imagen base `matrix_escena_fuji` y un feedback para `Torii` → `matrix_escena_torii`.
+Las teclas que controlan la matrix (encendido, estado, escena y vista) viven en la página
+Oficina del Stream Deck. Sus íconos y la configuración de Companion están en el repo
+`streamdeck` (`~/Documents/chio-code/streamdeck`). Todas usan las entidades de Home Assistant
+de arriba, así que la matrix no depende de Companion.
 
 ## Módulos compilados (.mpy)
 
