@@ -13,6 +13,36 @@ Reloj/pantalla para Adafruit Matrix Portal M4 con CircuitPython, MQTT y actualiz
 | `app.py`, `view_*.py`, fuentes, imágenes | La aplicación | **Sí** |
 | `src/*.py` → `*.mpy` | Módulos grandes (reloj `jclock_*`), compilados con `tools/build_mpy.sh` | **Sí** (el `.mpy`) |
 
+## Vista de reloj (`src/jclock_*`)
+
+Reloj 5x7 con cielo según la hora y paisaje (Monte Fuji o torii); a la izquierda,
+icono de clima, temperatura y un farol (chōchin) de estado. Los datos llegan por
+MQTT desde Home Assistant, todos con `retain` para que la placa los reciba al arrancar:
+
+| Topic | Payload | Lo publica (Home Assistant) |
+|---|---|---|
+| `matrix/weather` | `{"condition": "sunny", "temp": 18.4}` (estados de `weather.*` de HA) | `automation.matrix_publicar_clima`, desde `weather.forecast_casa` |
+| `matrix/presence` | `online` \| `focus` \| `away` \| `dnd` \| `off`, o `{"status": "dnd", "text": "MEET"}` | `automation.matrix_publicar_estado`, desde `input_select.matrix_estado` |
+| `matrix/scene` | `fuji` \| `torii` | `automation.matrix_publicar_escena`, desde `input_select.matrix_escena` |
+
+Las partículas dependen del clima: sakura con despejado, gotas con lluvia/tormenta,
+copos con nieve, nada con nublado o niebla. El reloj está en 24 h (`USE_24H` en
+`src/jclock_const.py`).
+
+`code.py` usa `bit_depth=5`: con el valor por defecto (2) el cielo sale negro o a franjas.
+
+### Stream Deck (Companion, conexión `homeassistant-server`)
+
+Los íconos están en `streamdeck/` (`python3 streamdeck/make_icons.py` los regenera) y
+se suben a mano a la Image Library de Companion (la REST API de la 5.1.2 aún no tiene
+image library).
+
+- **Tecla de estado:** acción `Execute script` → `script.matrix_siguiente_estado`
+  (Open → Focus → Away → DND → Apagado → Open). Imagen base `matrix_estado_open` y un
+  feedback `Change from input select state` por opción, con override de la imagen.
+- **Tecla de escena:** acción `Input Select: Next` → `input_select.matrix_escena`.
+  Imagen base `matrix_escena_fuji` y un feedback para `Torii` → `matrix_escena_torii`.
+
 ## Módulos compilados (.mpy)
 
 La placa se queda sin RAM al compilar archivos `.py` grandes, así que esos van en
