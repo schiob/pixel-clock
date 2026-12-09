@@ -22,7 +22,7 @@ COLOR_GREENISH = 0x85FF00
 FONT_PATH = "/RetroGaming-11.bdf"
 NTP_REFRESH = 900       # segundos entre sincronizaciones de hora
 NTP_RETRY = 60          # segundos para reintentar si falló
-LOOP_SLEEP = 0.2
+LOOP_SLEEP = 0.05      # bajo para que la animación del reloj sea fluida
 
 
 def run(ctx):
@@ -46,7 +46,7 @@ def run(ctx):
     mqtt_manager.subscribe("matrix/view")
 
     # ---- Vistas ----
-    clock_view = ClockView(palette, font, display)
+    clock_view = ClockView(display, mqtt_manager)
     homeassistant_view = YoutubeView(
         palette, font, display, mqtt_manager, "matrix/youtube")
 

@@ -63,7 +63,9 @@ while not esp.is_connected:
         print("Could not connect to AP, retrying:", e)
 print("Connected to:", esp.ap_info.ssid, "IP:", esp.ipv4_address)
 
-matrixportal = MatrixPortal(status_neopixel=board.NEOPIXEL, esp=esp)
+# bit_depth 5 = 32 niveles por canal. Con el valor por defecto (2) los
+# degradados del cielo salen a escalones y los colores oscuros se apagan.
+matrixportal = MatrixPortal(status_neopixel=board.NEOPIXEL, esp=esp, bit_depth=5)
 display = matrixportal.display
 display.root_group = displayio.Group()
 
