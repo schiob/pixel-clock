@@ -35,13 +35,17 @@ def _water(bmp, y0, kx, ky):
             bmp[x, y] = WATER0 + k
 
 
-def scene(v):
-    bmp = v.scene_bmp
+def landscape(v, night, sun_y, red_sun, weather):
+    """Sol/luna/estrellas y encima el paisaje, en un solo bitmap.
+    Devuelve True si hay estrellas."""
+    bmp = v.land
     bmp.fill(0)
+    stars = _celestial(v, bmp, night, sun_y, red_sun, weather)
     if v.scene == "torii":
         _torii(v, bmp)
     else:
         _fuji(v, bmp)
+    return stars
 
 
 def _fuji(v, bmp):
@@ -99,10 +103,7 @@ def _torii(v, bmp):
 
 # ---- Sol, luna y estrellas ----
 
-def celestial(v, night, sun_y, red_sun, weather):
-    """Dibuja la capa del cielo. Devuelve True si hay estrellas."""
-    bmp = v.celestial
-    bmp.fill(0)
+def _celestial(v, bmp, night, sun_y, red_sun, weather):
     stars = night and weather in ("clear", "snow")
     if stars:
         for i, (x, y) in enumerate(STARS):

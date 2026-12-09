@@ -68,6 +68,7 @@ def run(ctx):
         if time.monotonic() >= next_ntp:
             try:
                 print("Obtaining time from Adafruit IO server...")
+                gc.collect()  # la respuesta HTTP necesita RAM libre
                 matrixportal.get_local_time()
                 next_ntp = time.monotonic() + NTP_REFRESH
             except RuntimeError as e:

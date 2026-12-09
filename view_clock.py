@@ -49,13 +49,12 @@ class ClockView(BaseView):
         self.group.append(displayio.TileGrid(
             sky_bmp, pixel_shader=self.pal, width=W, height=1, tile_width=1, tile_height=H))
 
-        # Capas (de atrás hacia adelante): sol/luna/estrellas, paisaje,
-        # partículas de clima, y el panel con reloj/clima/estado.
-        self.celestial = displayio.Bitmap(W, H, P_SIZE)
-        self.scene_bmp = displayio.Bitmap(W, H, P_SIZE)
-        self.fx = displayio.Bitmap(W, H, P_SIZE)
+        # Solo dos capas más, para ahorrar RAM: `land` (sol/luna/estrellas
+        # con el paisaje encima) y `hud` (reloj/clima/estado, y en sus huecos
+        # las partículas de clima).
+        self.land = displayio.Bitmap(W, H, P_SIZE)
         self.hud = displayio.Bitmap(W, H, P_SIZE)
-        for bmp in (self.celestial, self.scene_bmp, self.fx, self.hud):
+        for bmp in (self.land, self.hud):
             self.group.append(displayio.TileGrid(bmp, pixel_shader=self.pal))
 
         self.pal[DROP_A] = rgb((80, 175, 255))
@@ -161,14 +160,11 @@ class ClockView(BaseView):
             self._sky_dirty = True
             self._hud_dirty = True
 
-        if self._scene_dirty:
-            clock_draw.scene(self)
-            self._scene_dirty = False
-            self._sky_dirty = True  # para aplicar los colores día/noche
-        if self._sky_dirty:
+        if self._sky_dirty or self._scene_dirty:
             self._update_sky()
         if self._hud_dirty:
             clock_draw.hud(self, now)
+            self._fx_pixels = []
             self._colon_on = None
             self._hud_dirty = False
 
@@ -191,9 +187,10 @@ class ClockView(BaseView):
         self._night = night
 
         key = (night, sun_y, red_sun, weather)
-        if key != self._cel_key:
+        if key != self._cel_key or self._scene_dirty:
             self._cel_key = key
-            self._stars_on = clock_draw.celestial(self, night, sun_y, red_sun, weather)
+            self._scene_dirty = False
+            self._stars_on = clock_draw.landscape(self, night, sun_y, red_sun, weather)
 
         # Colores del paisaje según día/noche
         n = night
@@ -282,7 +279,8 @@ class ClockView(BaseView):
         self._particles(tick)
 
     def _particles(self, tick):
-        fx = self.fx
+        # Se dibujan en los huecos del hud, así quedan detrás del texto
+        fx = self.hud
         for x, y in self._fx_pixels:
             fx[x, y] = 0
         drawn = []
@@ -290,7 +288,7 @@ class ClockView(BaseView):
         def put(x, y, idx):
             x = iround(x)
             y = iround(y)
-            if 0 <= x < W and 0 <= y < H:
+            if 0 <= x < W and 0 <= y < H and fx[x, y] == 0:
                 fx[x, y] = idx
                 drawn.append((x, y))
 
