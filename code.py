@@ -7,6 +7,7 @@ Cargador estable. Este archivo NO se actualiza por OTA (cámbialo solo por USB).
 3. Corre app.run(). Si la app truena, muestra "ERR", publica el error en
    matrix/status y se queda esperando un OTA que lo arregle.
 """
+import gc
 import json
 import time
 import traceback
@@ -149,12 +150,26 @@ try:
         "mqtt": mqtt,
     })
 except Exception as e:
-    error = "".join(traceback.format_exception(e))
+    # Primero soltar la pantalla de la app y liberar RAM: si la app tronó por
+    # falta de memoria, armar el traceback también podría fallar.
+    display.root_group = displayio.Group()
+    gc.collect()
+    try:
+        error = "".join(traceback.format_exception(e))
+    except MemoryError:
+        error = repr(e)
     print(error)
     mqtt.publish(TOPIC_STATUS, "crash:\n" + error[-400:])
-    display.root_group = displayio.Group()
     show_message("ERR", 0xFF0000)
-    # Modo rescate: sigue escuchando MQTT para recibir un OTA que lo arregle
+
+    # Modo rescate: un mensaje en matrix/ota reinicia la placa. Al arrancar,
+    # el cargador revisa el OTA con la RAM limpia, antes de cargar la app
+    # (aquí la app que tronó sigue ocupando memoria y la descarga podría fallar).
+    def reload_for_ota(topic, payload):
+        mqtt.publish(TOPIC_STATUS, "rescate: reiniciando para aplicar el OTA")
+        supervisor.reload()
+
+    mqtt.add_handler(TOPIC_OTA, reload_for_ota)
     while True:
         mqtt.loop()
         time.sleep(0.5)
