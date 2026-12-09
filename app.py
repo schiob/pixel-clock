@@ -5,13 +5,19 @@ Este archivo (y todo lo que importa) se actualiza por OTA.
 code.py llama run(ctx) con el hardware ya inicializado:
     ctx["display"], ctx["matrixportal"], ctx["mqtt"], ctx["requests"], ctx["esp"]
 """
+import gc
 import time
+
+# La vista de reloj se importa primero y con la RAM recién liberada: la placa
+# compila cada módulo .py al importarlo y se puede quedar sin memoria.
+gc.collect()
+from view_clock import ClockView
+gc.collect()
 
 import displayio
 from adafruit_bitmap_font import bitmap_font
 
 from view_manager import ViewManager
-from view_clock import ClockView
 from view_youtube import YoutubeView
 
 COLOR_BLACK = 0x000000
