@@ -1,0 +1,5 @@
+# Configuración de CircuitPython (se lee al arrancar). Solo se cambia por USB.
+# El cargador (code.py) llama a app.run(), y eso agrega niveles de llamadas;
+# con el pystack por defecto, matrixportal.get_local_time() se queda sin
+# espacio ("pystack exhausted"). Más pystack lo arregla.
+CIRCUITPY_PYSTACK_SIZE = 4096

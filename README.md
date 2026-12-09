@@ -9,11 +9,13 @@ Reloj/pantalla para Adafruit Matrix Portal M4 con CircuitPython, MQTT y actualiz
 | `boot.py` | Decide si el disco es de la placa (normal) o de la PC (modo dev) | No (USB) |
 | `code.py` | Cargador: WiFi, MQTT, OTA y modo rescate | No (USB) |
 | `ota.py`, `mqtt_manager.py` | Usados por el cargador | No (USB) |
+| `settings.toml` | Config de CircuitPython (pystack más grande) | No (USB) |
 | `app.py`, `view_*.py`, fuentes, imágenes | La aplicación | **Sí** |
 
 ## Instalación inicial (una vez, por USB)
 
-1. Copia todo a CIRCUITPY (más `lib/` y `secrets.py`).
+1. Copia todo a CIRCUITPY (más `lib/` y `secrets.py`). No olvides `settings.toml`:
+   sin él la app truena con `pystack exhausted` al pedir la hora.
 2. Presiona RESET. Desde ahora la PC ve CIRCUITPY como **solo lectura**.
 
 Para volver a editar por USB: **mantén UP y presiona RESET** (modo dev; el OTA se desactiva).

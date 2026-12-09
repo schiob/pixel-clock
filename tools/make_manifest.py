@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Archivos del cargador: si uno de estos se rompe, ya no puedes arreglarlo
 # por OTA. Quítalos de aquí solo si sabes lo que haces.
-CORE = {"boot.py", "code.py", "ota.py", "mqtt_manager.py"}
+CORE = {"boot.py", "code.py", "ota.py", "mqtt_manager.py", "settings.toml"}
 EXCLUDE = CORE | {"manifest.json", "code_original.py", ".gitignore", "README.md", "secrets.py.example"}
 EXCLUDE_DIRS = ("tools/", ".github/")
 
