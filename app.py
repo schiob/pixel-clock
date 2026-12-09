@@ -43,9 +43,9 @@ def run(ctx):
     palette[3] = COLOR_GREENISH    # Verdoso
 
     font = bitmap_font.load_font(FONT_PATH)
-    font.load_glyphs(
-        b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()-_=+[]{}|;:",.<>/?`~ '
-    )
+    # Solo lo que muestra la vista de YouTube (un número); precargar todo el
+    # alfabeto gasta RAM que la placa no tiene. Otros glifos se cargan solos.
+    font.load_glyphs(b"0123456789-.,: ")
 
     display.root_group = displayio.Group()
 
