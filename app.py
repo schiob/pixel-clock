@@ -28,12 +28,14 @@ COLOR_GREENISH = 0x85FF00
 FONT_PATH = "/RetroGaming-11.bdf"
 NTP_REFRESH = 900       # segundos entre sincronizaciones de hora
 NTP_RETRY = 60          # segundos para reintentar si falló
+WIFI_CHECK = 30         # segundos entre revisiones del WiFi
 LOOP_SLEEP = 0.05      # bajo para que la animación del reloj sea fluida
 
 
 def run(ctx):
     display = ctx["display"]
     matrixportal = ctx["matrixportal"]
+    esp = ctx["esp"]
     mqtt_manager = ctx["mqtt"]
 
     palette = displayio.Palette(4)
@@ -64,14 +66,27 @@ def run(ctx):
 
     # ---- Bucle principal ----
     next_ntp = 0
+    next_wifi = 0
     while True:
+        # Nadie más reconecta el WiFi: sin esto, MQTT no puede volver.
+        if time.monotonic() >= next_wifi:
+            try:
+                if not esp.is_connected:
+                    print("WiFi caído, reconectando...")
+                    matrixportal.network.connect(max_attempts=1)
+            except Exception as e:
+                print("Sin WiFi:", e)
+            next_wifi = time.monotonic() + WIFI_CHECK
+
         if time.monotonic() >= next_ntp:
             try:
                 print("Obtaining time from Adafruit IO server...")
                 gc.collect()  # la respuesta HTTP necesita RAM libre
-                matrixportal.get_local_time()
+                matrixportal.get_local_time(max_attempts=1)
                 next_ntp = time.monotonic() + NTP_REFRESH
-            except RuntimeError as e:
+            except Exception as e:
+                # Sin WiFi lanza OSError, no RuntimeError. Un fallo de red nunca
+                # debe tirar la app: el reloj sigue con la hora que ya tiene.
                 print("Unable to obtain time, retrying -", e)
                 next_ntp = time.monotonic() + NTP_RETRY
 

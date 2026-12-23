@@ -111,8 +111,9 @@ Y en `secrets.py`: `"ota_base_url": "https://raw.githubusercontent.com/schiob/pi
 - un SHA viejo (solo GitHub) → rollback.
 
 La placa reporta progreso, versión y errores en `matrix/status`.
-Si `app.py` truena, la matriz muestra **ERR**, publica el traceback y sigue
-esperando un OTA que lo arregle.
+Si `app.py` truena, la matriz muestra **ERR**, publica el traceback y espera un
+OTA que lo arregle; si no llega nada en 5 min, se reinicia sola. El último error
+queda en `matrix/status/last_crash` (con retain) después del reinicio.
 
 Archivos nuevos (vistas, imágenes, `lib/*.mpy`) se incluyen solos en el
 manifest si están en git; corre `tools/make_manifest.py` para verlo.

@@ -5,10 +5,11 @@ Cargador estable. Este archivo NO se actualiza por OTA (cámbialo solo por USB).
 2. Al arrancar, y cada vez que llega un mensaje a matrix/ota, descarga
    los archivos que cambiaron desde GitHub y se reinicia.
 3. Corre app.run(). Si la app truena, muestra "ERR", publica el error en
-   matrix/status y se queda esperando un OTA que lo arregle.
+   matrix/status y espera un OTA que lo arregle; si no llega, se reinicia.
 """
 import gc
 import json
+import os
 import time
 import traceback
 
@@ -38,6 +39,8 @@ OTA_CHECK_ON_BOOT = secrets.get("ota_check_on_boot", True)
 
 TOPIC_OTA = "matrix/ota"        # payload: SHA/rama, o JSON {"ref": "...", "force": true}
 TOPIC_STATUS = "matrix/status"  # aquí la placa reporta OTA, versión y errores
+CRASH_FILE = "/crash.txt"       # último error, por si no había red para publicarlo
+RESCUE_RESTART = 300            # segundos en modo rescate antes de reiniciar
 
 # -------------------------
 # WiFi + hardware
@@ -80,6 +83,25 @@ def show_message(text, color):
     group.append(label)
     display.root_group.append(group)
     return group
+
+
+def save_crash(text):
+    try:
+        with open(CRASH_FILE, "w") as f:
+            f.write(text)
+    except OSError as e:  # modo dev: el disco es de la PC
+        print("No se pudo guardar el error:", e)
+
+
+def report_last_crash():
+    """Publica (con retain) el error guardado antes del último reinicio."""
+    try:
+        with open(CRASH_FILE) as f:
+            text = f.read()
+        mqtt.publish(TOPIC_STATUS + "/last_crash", text, retain=True)
+        os.remove(CRASH_FILE)
+    except OSError:
+        pass  # no hay error guardado
 
 
 mqtt = MqttManager(broker=MQTT_BROKER, port=MQTT_PORT, pool=pool, keep_alive=60)
@@ -136,6 +158,7 @@ if OTA_CHECK_ON_BOOT:
 mqtt.add_handler(TOPIC_OTA, on_ota_message)
 state = ota.load_state()
 mqtt.publish(TOPIC_STATUS, "online ref=%s writable=%s" % (state.get("ref"), ota.is_writable()))
+report_last_crash()
 
 # -------------------------
 # App
@@ -154,22 +177,32 @@ except Exception as e:
     # falta de memoria, armar el traceback también podría fallar.
     display.root_group = displayio.Group()
     gc.collect()
+    # Si algo de aquí falla, code.py no debe terminar: CircuitPython apaga la
+    # matriz al terminar y la placa queda negra hasta un RESET manual.
     try:
-        error = "".join(traceback.format_exception(e))
-    except MemoryError:
-        error = repr(e)
-    print(error)
-    mqtt.publish(TOPIC_STATUS, "crash:\n" + error[-400:])
-    show_message("ERR", 0xFF0000)
+        show_message("ERR", 0xFF0000)
+        try:
+            error = "".join(traceback.format_exception(e))
+        except MemoryError:
+            error = repr(e)
+        print(error)
+        save_crash(error[-400:])
+        mqtt.publish(TOPIC_STATUS, "crash:\n" + error[-400:])
 
-    # Modo rescate: un mensaje en matrix/ota reinicia la placa. Al arrancar,
-    # el cargador revisa el OTA con la RAM limpia, antes de cargar la app
-    # (aquí la app que tronó sigue ocupando memoria y la descarga podría fallar).
-    def reload_for_ota(topic, payload):
-        mqtt.publish(TOPIC_STATUS, "rescate: reiniciando para aplicar el OTA")
-        supervisor.reload()
+        # Modo rescate: un mensaje en matrix/ota reinicia la placa. Al arrancar,
+        # el cargador revisa el OTA con la RAM limpia, antes de cargar la app
+        # (aquí la app que tronó sigue ocupando memoria y la descarga podría fallar).
+        # Si no llega nada, se reinicia sola después de RESCUE_RESTART segundos.
+        def reload_for_ota(topic, payload):
+            mqtt.publish(TOPIC_STATUS, "rescate: reiniciando para aplicar el OTA")
+            supervisor.reload()
 
-    mqtt.add_handler(TOPIC_OTA, reload_for_ota)
-    while True:
-        mqtt.loop()
-        time.sleep(0.5)
+        mqtt.handlers[TOPIC_OTA] = reload_for_ota  # ya está suscrito
+        restart_at = time.monotonic() + RESCUE_RESTART
+        while time.monotonic() < restart_at:
+            mqtt.loop()
+            time.sleep(0.5)
+    except Exception as e2:
+        print("Falló el modo rescate:", repr(e2))
+        time.sleep(10)
+    supervisor.reload()
